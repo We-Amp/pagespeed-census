@@ -1,0 +1,35 @@
+// A synthetic slice of the Public Suffix List for tests.
+
+// ===BEGIN ICANN DOMAINS===
+
+com
+edu
+gov
+mil
+int
+de
+eu
+fr
+uk
+co.uk
+gov.uk
+ac.uk
+sch.uk
+zz
+us
+ca.us
+k12.ca.us
+br
+gov.br
+mil.br
+edu.br
+*.ck
+!www.ck
+
+// ===END ICANN DOMAINS===
+// ===BEGIN PRIVATE DOMAINS===
+
+gov.zz
+blogspot.com
+
+// ===END PRIVATE DOMAINS===

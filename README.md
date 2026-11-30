@@ -21,6 +21,10 @@ For each crawl, in `data/<date>/`:
 - `detection.csv`: how many header-bearing pages technology detection flags.
 - `networks_top10.csv`: the ten largest networks by share (shares only).
 - `census.json`: all tables above plus the headline figures, in one file.
+- `sectors.csv`: header-sending desktop origins by sector (public, education, other), by
+  country domain, and for the EU-27 country domains and `.eu`, each split by version subset. A
+  different basis from the tables above; see "Sectors and country domains" in `METHODOLOGY.md`.
+- `sectors.json`: the same table, with its basis, subsets and the pinned Public Suffix List.
 - `billing.json`: what each query scanned, in run order.
 - `rib-snapshot.json`: which routing snapshot was used and how many IPs it mapped.
 - `SHA256SUMS`: hashes of the CSVs, `census.json` and the charts. `census verify` checks them.
@@ -49,6 +53,7 @@ uv run census dry-run --date <crawl>
 uv run census run --date <crawl> --execute
 uv run census aggregate --date <crawl>
 uv run census networks --date <crawl> --execute --snapshot-dir <snapshot-dir>
+uv run census sectors --date <crawl>
 uv run census charts --date <crawl>
 uv run census verify --date <crawl>
 uv run census guard
@@ -64,7 +69,8 @@ different network table.
 
 ## Acknowledgements
 
-Crawl data: [HTTP Archive](https://httparchive.org/). Routing prefixes: the University of Oregon
+Crawl data: [HTTP Archive](https://httparchive.org/). Domain suffixes: the
+[Public Suffix List](https://publicsuffix.org/) (MPL-2.0), pinned by commit. Routing prefixes: the University of Oregon
 [RouteViews](https://www.routeviews.org/) project. Network names: the
 [CIDR Report](https://www.cidr-report.org/) AS-name list. Both are read with
 [pyasn](https://github.com/hadiasghari/pyasn).
