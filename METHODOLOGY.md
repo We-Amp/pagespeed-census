@@ -94,6 +94,46 @@ pages with an attributable IP in the latest desktop crawl.
   reserved for a disclosed DNS-only fallback. It was not needed.
 - Only shares are published. No origin was contacted to produce this table.
 
+## Sectors and country domains
+
+`sectors.csv` counts origins by the domain name of their root page. It reads the same per-origin
+query as the network table (`sql/q4_latest_ips.sql`) and publishes counts only.
+
+- **Basis.** Desktop root pages that send a PageSpeed header in the latest crawl. This is not the
+  headline's basis (technology detection, desktop and mobile combined), so the two sets of numbers
+  are different populations. Never add them together or take one as a share of the other.
+- **Suffixes.** Registrable domains and second levels come from the ICANN section of the
+  [Public Suffix List](https://publicsuffix.org/). The private section is ignored. The list is
+  pinned by commit and SHA-256 in `sectors.json`; `census sectors` downloads that exact file and
+  refuses any other.
+- **Sector classes.** `public`: the gTLDs `.gov`, `.mil` and `.int`; under a country domain, a
+  second level that the list carries as a registry rule and whose label is a government or
+  military one (`gov`, `go`, `gob`, `govt`, `gouv`, `gv`, `gub`, `gc`, `gok`, `government`,
+  `gouvern`, `mil`); `state.<st>.us`, `lib.<st>.us` and `cc.<st>.us`; and four named government
+  domains (`europa.eu`, `bund.de`, `admin.ch`, `nic.in`). `education`: the gTLD `.edu`; a
+  registry-rule second level labelled `edu`, `ac`, `sch`, `k12`, `school` or `schools`; and
+  `k12.<st>.us`. `other`: everything else. A government-looking label that is not a registry
+  rule, such as `gov.<name>.de`, stays `other`. No word in a host name is used.
+- **What a domain shows.** A domain shows that the name falls under a registry's eligibility rule
+  for that sector, not which organisation runs the site. A contractor or a hosting provider can
+  run a site on a government or university domain, and many public bodies use ordinary domains,
+  which this method counts as `other`.
+- **Country domains.** `country_tld` rows count two-letter top-level domains other than `.eu`,
+  which is a region and has its own rows. A country domain shows registration, not where the
+  operator is or where the site is served from. `country_tlds` is the number of distinct country
+  domains in a row; it does not count `.gov`, `.mil`, `.int` or `.edu`.
+- **EU.** `eu27-country-tlds` is the 27 member-state country domains (Greece is `.gr`).
+  `eu-tld` is `.eu`. `eu27-country-tlds+eu-tld` is their sum.
+- **Subsets.** Each row is given for `all` header-sending origins, `version-reporting` (bucket not
+  hidden), `unsupported` (the Google-era and incubator-era buckets, which are out of fixes) and
+  `v1.13.35.2` (version 1.13.35.2 with any suffix). The buckets are the ones above.
+- **Columns.** `origins` counts origins; `registrable_domains` counts the distinct registrable
+  domains among them, so several sites under one domain count once.
+
+For the 2026-09-01 crawl, on this basis: 809 unsupported origins (420 registrable domains) are on
+public-sector and education domains in 54 country domains (`sector,public+education,unsupported`);
+3,847 unsupported origins are on EU-27 country domains and 96 on `.eu`, 3,943 together.
+
 ## Billing record
 
 `billing.json` lists the bytes each query scanned, in run order. Reproducing this release scans
@@ -116,6 +156,8 @@ about 1.28 TB (the sum of the last record per step).
 - Technology-detection rules change over time. The recall cross-check covers the latest crawl only.
 - cPanel co-occurrence cannot be measured this way (see above).
 - Network shares describe the front-most address, not the hosting provider.
+- Sector classes describe a domain's registry rule, not the organisation behind a site, and
+  `sectors.csv` has a different basis from the headline.
 - Desktop and mobile coverage differ. The combination rule is stated so the numbers can be
   reproduced.
 
@@ -134,6 +176,7 @@ uv run census dry-run --date <crawl>
 uv run census run --date <crawl> --execute
 uv run census aggregate --date <crawl>
 uv run census networks --date <crawl> --execute --snapshot-dir <snapshot-dir>
+uv run census sectors --date <crawl>
 uv run census charts --date <crawl>
 uv run census verify --date <crawl>
 uv run census guard
@@ -151,7 +194,7 @@ table differs. `verify` then reports the files that differ.
 
 ## Acknowledgements
 
-Crawl data: HTTP Archive. Routing prefixes: the University of Oregon RouteViews project. Network
+Crawl data: HTTP Archive. Domain suffixes: the Public Suffix List. Routing prefixes: the University of Oregon RouteViews project. Network
 names: the CIDR Report AS-name list. Both are read with pyasn.
 
 ## Cite

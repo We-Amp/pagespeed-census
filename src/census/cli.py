@@ -1,4 +1,5 @@
-"""`census` command line: dry-run, run (capped), aggregate, networks, charts, guard, manifest, verify."""
+"""`census` command line: dry-run, run (capped), aggregate, networks, sectors, charts, guard, manifest,
+verify."""
 
 from __future__ import annotations
 
@@ -8,7 +9,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from census import aggregate, asn, bq, charts, guard, manifest
+from census import aggregate, asn, bq, charts, guard, manifest, sectors
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_START = "2020-12-01"
@@ -159,6 +160,21 @@ def cmd_networks(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sectors(args: argparse.Namespace) -> int:
+    q4_csv = work_dir(args.date) / "q4.csv"
+    if not q4_csv.exists():
+        print(f"sectors: {q4_csv} not found; run `census networks` first", file=sys.stderr)
+        return 1
+    psl = Path(args.psl).expanduser() if args.psl else sectors.ensure_psl(work_dir(args.date))
+    try:
+        rows = sectors.run(args.date, q4_csv, psl, data_dir(args.date))
+    except ValueError as exc:
+        print(f"sectors: {exc}", file=sys.stderr)
+        return 1
+    print(f"sectors: {len(rows)} rows -> {data_dir(args.date) / 'sectors.csv'}")
+    return 0
+
+
 def cmd_charts(args: argparse.Namespace) -> int:
     census = json.loads((data_dir(args.date) / "census.json").read_text())
     for p in charts.render_all(census, REPO_ROOT / "charts" / args.date):
@@ -220,6 +236,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="also write the full per-network table to PATH (not for publication)",
     )
     sp.set_defaults(func=cmd_networks)
+
+    sp = sub.add_parser("sectors", help="q4 + pinned Public Suffix List -> sector and country-TLD counts")
+    common(sp)
+    sp.add_argument(
+        "--psl",
+        metavar="PATH",
+        help="use this copy of the pinned Public Suffix List (checked by hash); download nothing",
+    )
+    sp.set_defaults(func=cmd_sectors)
 
     sp = sub.add_parser("charts", help="data/<date>/census.json -> charts/<date>/*.svg")
     common(sp)
